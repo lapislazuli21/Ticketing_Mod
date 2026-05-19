@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TicketingMod - Premium Retro-LoFi print server control panel for Seznik MiniX and ESC/POS thermal printers.">
+    <title>TicketingMod // Control Dashboard</title>
+    <!-- Google Fonts: VT323 (pixel), Inter (UI), Courier Prime (Receipt) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="grid-overlay"></div>
+    
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="brand">
+                <span class="pulse-dot"></span>
+                <h1 id="app-title">TICKET_PRINTER_MOD // <span class="accent-glow">V1.0</span></h1>
+            </div>
+            <div class="system-time" id="system-time">00:00:00</div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="app-grid">
+            
+            <!-- LEFT PANEL: CONFIG & DIAGNOSTICS -->
+            <section class="panel glass" id="config-panel">
+                <h2 class="panel-title"><span class="icon">🔌</span> CONNECTION & HARDWARE</h2>
+                
+                <div class="control-group">
+                    <label for="driver-select">Active Driver</label>
+                    <div class="select-wrapper">
+                        <select id="driver-select">
+                            <option value="mock">Mock Emulation Driver</option>
+                            <option value="serial">Bluetooth Virtual COM Port</option>
+                            <option value="win32">Windows Spooler (pywin32)</option>
+                            <option value="ble">Native BLE (Bleak)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC DRIVER PARAMS -->
+                <div id="driver-params-container">
+                    <!-- Serial Params -->
+                    <div class="driver-params hidden" id="params-serial">
+                        <div class="control-group">
+                            <label for="serial-port">Virtual COM Port</label>
+                            <input type="text" id="serial-port" value="COM3" placeholder="e.g. COM3">
+                        </div>
+                        <div class="control-group">
+                            <label for="serial-baud">Baud Rate</label>
+                            <div class="select-wrapper">
+                                <select id="serial-baud">
+                                    <option value="9600">9600 bps (Standard)</option>
+                                    <option value="19200">19200 bps</option>
+                                    <option value="38400">38400 bps</option>
+                                    <option value="57600">57600 bps</option>
+                                    <option value="115200">115200 bps (Fast)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Spooler Params -->
+                    <div class="driver-params hidden" id="params-win32">
+                        <div class="control-group">
+                            <label for="spooler-name">Windows Printer Name</label>
+                            <input type="text" id="spooler-name" value="POS-58" placeholder="e.g. POS-58, XP-58">
+                        </div>
+                    </div>
+
+                    <!-- Mock Params -->
+                    <div class="driver-params" id="params-mock">
+                        <div class="control-group">
+                            <label for="mock-file">Debug Text File</label>
+                            <input type="text" id="mock-file" value="debug_receipts.txt" placeholder="debug_receipts.txt">
+                        </div>
+                    </div>
+
+                    <!-- BLE Params -->
+                    <div class="driver-params hidden" id="params-ble">
+                        <div class="control-group">
+                            <label for="ble-name">BLE Device Name</label>
+                            <input type="text" id="ble-name" value="Seznik MiniX_E1F3_LE" placeholder="e.g. Seznik MiniX">
+                        </div>
+                        <div class="control-group">
+                            <label for="ble-mac">MAC Address (Optional)</label>
+                            <input type="text" id="ble-mac" value="" placeholder="e.g. 00:11:22:33:44:55">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="save-config-btn" class="btn btn-secondary">Apply Hardware Settings</button>
+
+                <!-- STATUS CARD -->
+                <div class="status-card" id="connection-status-card">
+                    <div class="status-indicator">
+                        <div class="indicator-light offline" id="status-light"></div>
+                        <span id="status-text">STATUS: CHECKING...</span>
+                    </div>
+                    <div class="status-details" id="status-details">
+                        Loading hardware state...
+                    </div>
+                </div>
+            </section>
+
+            <!-- MIDDLE PANEL: TICKET COMPOSER -->
+            <section class="panel glass" id="composer-panel">
+                <h2 class="panel-title"><span class="icon">📝</span> TICKET COMPOSER</h2>
+                
+                <form id="ticket-form" onsubmit="return false;">
+                    <div class="control-row">
+                        <div class="control-group flex-2">
+                            <label for="ticket-title">Task Title *</label>
+                            <input type="text" id="ticket-title" required placeholder="e.g. Table 4 - Rush Orders" maxlength="32">
+                        </div>
+                        <div class="control-group flex-1">
+                            <label for="ticket-assignee">Assignee</label>
+                            <input type="text" id="ticket-assignee" placeholder="e.g. Chef Alex" maxlength="15">
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Priority Rating</label>
+                        <div class="priority-selector">
+                            <input type="radio" name="priority" id="prio-low" value="LOW">
+                            <label for="prio-low" class="prio-badge prio-low">LOW</label>
+
+                            <input type="radio" name="priority" id="prio-normal" value="NORMAL" checked>
+                            <label for="prio-normal" class="prio-badge prio-normal">NORMAL</label>
+
+                            <input type="radio" name="priority" id="prio-high" value="HIGH">
+                            <label for="prio-high" class="prio-badge prio-high">HIGH</label>
+
+                            <input type="radio" name="priority" id="prio-urgent" value="URGENT">
+                            <label for="prio-urgent" class="prio-badge prio-urgent">URGENT</label>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="ticket-desc">Task Description</label>
+                        <textarea id="ticket-desc" rows="3" placeholder="Describe the task parameters, dietary requirements or general details..."></textarea>
+                    </div>
+
+                    <!-- DYNAMIC CHECKLIST SECTION -->
+                    <div class="control-group">
+                        <label>Checklist Tasks</label>
+                        <div class="checklist-builder" id="checklist-builder">
+                            <div class="checklist-items" id="checklist-items-container">
+                                <!-- Dynamic items loaded here -->
+                            </div>
+                            <div class="checklist-add-row">
+                                <input type="text" id="new-item-text" placeholder="Add checklist step (e.g. 1x Truffle Fries)..." maxlength="28">
+                                <button type="button" id="add-item-btn" class="btn btn-small">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="ticket-qr">QR Link / Source URL</label>
+                        <input type="url" id="ticket-qr" placeholder="https://my-task-app.com/tasks/101">
+                    </div>
+
+                    <button type="submit" id="print-ticket-btn" class="btn btn-primary btn-glow">
+                        <span class="btn-text">🖨️ PRINT TICKET</span>
+                        <span class="spinner hidden" id="print-spinner"></span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- RIGHT PANEL: VIRTUAL THERMAL PRINTER -->
+            <section class="panel glass" id="printer-panel">
+                <h2 class="panel-title"><span class="icon">🌌</span> PHYSICAL FEEDBACK</h2>
+                
+                <!-- EMULATED PRINTER BOX -->
+                <div class="printer-box">
+                    <div class="printer-lid">
+                        <div class="tear-bar"></div>
+                        <div class="paper-slot">
+                            <!-- Cream paper rolls out of this slot -->
+                            <div class="thermal-paper-container" id="paper-container">
+                                <div class="empty-printer-msg" id="empty-msg">
+                                    <div class="empty-icon">📭</div>
+                                    <p>Printer Ready</p>
+                                    <span class="sub">Tickets will feed here once printed</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="printer-body">
+                        <div class="printer-stripe"></div>
+                        <div class="printer-leds">
+                            <div class="led power glowing" title="Power LED"></div>
+                            <div class="led status" id="printer-led-status" title="Printer status indicator"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mock-history-controls">
+                    <button id="clear-queue-btn" class="btn btn-secondary btn-small">Clear Spool Cache</button>
+                    <button id="rip-paper-btn" class="btn btn-primary btn-small">Tear Receipt</button>
+                </div>
+            </section>
+
+        </main>
+        
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>TicketingMod &copy; 2026. Fully modular local REST Print Service for mini bluetooth devices.</p>
+            <div class="indicator-node">API: <span id="server-api-status" class="status-online">CONNECTING...</span></div>
+        </footer>
+    </div>
+
+    <!-- MAIN INTERACTIVE JS -->
+    <script src="app.js"></script>
+</body>
+</html>
